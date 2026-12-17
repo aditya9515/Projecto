@@ -1,5 +1,11 @@
 # Projecto
 
+## Trace a launch
+
+Start with the [demo](#demo-video) or [v1.0.9 release](https://github.com/aditya9515/Projecto/releases/tag/v1.0.9). Follow the [terminal lifecycle](#launch-and-terminal-flow) from command launch to exit, then inspect the [session store tests](src/main/services/__tests__/terminalSessionStore.test.ts).
+
+For local development, follow [setup](#setup) and run `npm test` from the repository root. The [Windows validation workflow](.github/workflows/validate.yml) lists the automated checks.
+
 Projecto is a desktop workspace for developers who work across many local projects. It turns ordinary folders into organized developer projects, detects likely stacks, manages launch commands, tracks running terminals, opens detected local app URLs, and syncs project metadata with the hosted Projecto platform.
 
 The desktop app is built with Electron, React, TypeScript, and a context-isolated IPC bridge. It is designed to feel like a practical project control center: import folders, understand what each project is, launch it safely, see logs, stop it cleanly, and keep access aligned with the user's subscription plan.
