@@ -149,6 +149,16 @@ npm test -- src/main/services/__tests__/launcherService.test.ts -t "retries a pa
 
 The test simulates a second command failing and the first command confirming it stopped. It retries the same profile immediately, checks that only the new runs are tracked and rejects another launch while the retry is active. The terminal runner and session store are simulated. No desktop processes are launched.
 
+On Windows, run the command runner integration test separately with:
+
+```bash
+npm test -- src/main/services/__tests__/commandRunner.windows.test.ts
+```
+
+This test runs Projecto’s generated PowerShell and batch scripts in a hidden process. A temporary project with spaces in its name runs a fixture that exits with code 7, then retries with code 0. The test checks the exit files, output, final events and process marker cleanup. It skips other operating systems and does not exercise the visible Windows Terminal window.
+
+Known limitation: spaces in the **generated scripts directory** can cause the Windows wrapper to exit with code 1 before the command starts. This is a different path from the project folder. The test writes scripts under the system temporary directory, so a temporary path containing spaces may reproduce this failure.
+
 Package the desktop app:
 
 ```bash
