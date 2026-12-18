@@ -11,13 +11,13 @@ import { CommandRunner } from "../commandRunner";
 
 vi.mock("node:child_process", () => ({ spawn: vi.fn() }));
 
-it.runIf(process.platform === "win32")(
-  "reports a failed Windows command and a clean retry on the same runner",
-  async () => {
+it.runIf(process.platform === "win32").each(["runs", "runs with spaces"])(
+  "reports a failed Windows command and a clean retry on the same runner (%s)",
+  async (directory) => {
     const real = await vi.importActual<typeof cp>("node:child_process");
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "projecto-exit-"));
     const project = path.join(dir, "Project with spaces");
-    const runsDir = path.join(dir, "runs");
+    const runsDir = path.join(dir, directory);
     const runner = new CommandRunner(runsDir);
     const events: RunEvent[] = [];
     const unsubscribe = runner.onRunEvent((event) => events.push(event));
