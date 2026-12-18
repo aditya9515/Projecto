@@ -1219,6 +1219,74 @@ describe("LauncherService", () => {
     );
   });
 
+  it("retries a partially failed launch after confirmed cleanup", async () => {
+    const store = mockStoredTerminalSessions([]);
+    const profile = { ...project.launchProfiles[0], id: "profile-1", openBrowser: false };
+    projectStore.getProject.mockResolvedValue({
+      ...project,
+      launchProfiles: [profile],
+      commands: project.commands.map((command) => ({ ...command, runOnLaunch: true })),
+    });
+    const launcher = createLauncherService();
+    const launch = () => launcher.launchProfile(project.id, profile.id);
+    const firstRun = {
+      runId: "partial",
+      commandId: "command-1",
+      executionMode: "os-external",
+      managed: true,
+    };
+    const report = (status: "started" | "stopped") =>
+      runEventListener?.({
+        ...firstRun,
+        projectId: project.id,
+        kind: "status",
+        status,
+        message: status,
+        timestamp: new Date().toISOString(),
+      });
+
+    commandRunner.runCommand
+      .mockImplementationOnce(async () => {
+        report("started");
+        return { ...firstRun, status: "started" };
+      })
+      .mockRejectedValueOnce(new Error("Second command failed"))
+      .mockResolvedValueOnce({ ...firstRun, runId: "retry-1", status: "started" })
+      .mockResolvedValueOnce({
+        ...firstRun,
+        runId: "retry-2",
+        commandId: "command-2",
+        status: "started",
+      });
+    commandRunner.stopRun.mockImplementationOnce(() => {
+      report("stopped");
+      return true;
+    });
+
+    await expect(launch()).rejects.toThrow("Second command failed");
+    expect(commandRunner.stopRun).toHaveBeenCalledWith("partial");
+    expect(store.sessions).toEqual([]);
+
+    const retry = await launch();
+    expect(retry.commandRunIds).toEqual(["retry-1", "retry-2"]);
+    const firstLaunchId = commandRunner.runCommand.mock.calls[0]?.[0].launchId;
+    expect(firstLaunchId).toEqual(expect.any(String));
+    expect(retry.launchId).not.toBe(firstLaunchId);
+    expect(store.sessions).toEqual([
+      expect.objectContaining({
+        projectId: project.id,
+        launchId: retry.launchId,
+        activeRunId: "retry-1",
+        runIds: retry.commandRunIds,
+      }),
+    ]);
+
+    await expect(launch()).rejects.toThrow("PROJECT_ALREADY_RUNNING:project-1");
+    expect(commandRunner.runCommand.mock.calls.map(([input]) => input.command.id))
+      .toEqual(["command-1", "command-2", "command-1", "command-2"]);
+    expect(store.sessions[0]?.launchId).toBe(retry.launchId);
+  });
+
   it("surfaces a missing-folder error before trying to open the editor", async () => {
     projectStore.getProject.mockResolvedValue({
       ...project,

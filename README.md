@@ -141,6 +141,14 @@ npm test
 npm run lint
 ```
 
+To check recovery after a partial launch failure, run this from the repository root.
+
+```bash
+npm test -- src/main/services/__tests__/launcherService.test.ts -t "retries a partially failed launch"
+```
+
+The test simulates a second command failing and the first command confirming it stopped. It retries the same profile immediately, checks that only the new runs are tracked and rejects another launch while the retry is active. The terminal runner and session store are simulated. No desktop processes are launched.
+
 Package the desktop app:
 
 ```bash
